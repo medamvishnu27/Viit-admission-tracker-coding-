@@ -6,14 +6,10 @@ services:
     name: viit-admissions
     runtime: docker
     dockerfilePath: ./Dockerfile
-    plan: starter            # a paid plan is required for the disk below
-    region: singapore        # Render's closest region to India
+    plan: starter            # always on (the free plan sleeps after 15 minutes)
+    region: oregon           # NOT singapore: Gemini rejects calls from Render Singapore ("User location is not supported")
     healthCheckPath: /health
     autoDeploy: true
-    disk:                    # uploaded certificates live here; without a disk they vanish on every deploy
-      name: uploads
-      mountPath: /app/uploads
-      sizeGB: 5
     envVars:
       - key: DATABASE_URL          # Supabase session pooler URL with ?sslmode=require
         sync: false
@@ -30,6 +26,10 @@ services:
       - key: ADMIN_PASSWORD
         sync: false
       - key: CORS_ORIGINS          # e.g. https://viit-admissions.onrender.com,https://admissions.<your-domain>
+        sync: false
+      - key: STORAGE_BACKEND       # certificate files go to the private Supabase bucket (no Render disk needed)
+        value: supabase
+      - key: SUPABASE_SERVICE_KEY  # Supabase -> Project Settings -> API keys -> secret (service_role) key
         sync: false
       - key: CLIENT_IP_HEADER      # real visitor IP for rate limits (set by Cloudflare in front of Render)
         value: True-Client-IP
@@ -62,7 +62,7 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: starter
-    region: singapore
+    region: oregon
     schedule: "30 2 * * *"         # 02:30 UTC = 08:00 IST
     dockerCommand: python -m scripts.draft_reminders
     envVars:

@@ -74,6 +74,15 @@ REQUIRED_MIGRATIONS = {
 
 @app.on_event("startup")
 def check_schema() -> None:
+    if not settings.google_api_key.strip():
+        log.error("GOOGLE_API_KEY is not set: every chat question will be handed to a counsellor "
+                  "(reason 'assistant_error') and documents cannot be read. Set it in the host's environment.")
+    elif settings.google_api_key != settings.google_api_key.strip() or settings.google_api_key[:1] in "\"'":
+        log.error("GOOGLE_API_KEY has spaces or quotes around it. Paste only the key itself.")
+    if settings.storage_backend == "supabase" and not settings.supabase_service_key.strip():
+        log.error("STORAGE_BACKEND=supabase but SUPABASE_SERVICE_KEY is not set: uploads will fail.")
+    elif settings.storage_backend not in ("local", "supabase"):
+        log.error("STORAGE_BACKEND must be 'local' or 'supabase', not %r", settings.storage_backend)
     try:
         with engine.connect() as conn:
             for name, (table, column) in REQUIRED_MIGRATIONS.items():

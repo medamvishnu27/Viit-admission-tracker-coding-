@@ -2,10 +2,8 @@
 Every endpoint requires a student login and only ever touches that student's own records.
 The AI only reads and flags; staff review every flag. Students never see AI findings,
 only a simple status for each document."""
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -14,7 +12,7 @@ from app.auth import Student, get_current_student
 from app.db.session import get_db
 from app.ratelimit import limiter
 from app.steps import current_step, load_steps
-from app.verification.router import UPLOAD_DIR, store_and_check
+from app.verification.router import serve_file, store_and_check
 from app.verification.rules import load_checklist, missing_documents
 
 router = APIRouter(prefix="/me", tags=["student"])
@@ -147,10 +145,7 @@ def my_document_file(
     ).first()
     if not row:
         raise HTTPException(404, "Document not found")
-    path = Path(row[0]).resolve()
-    if UPLOAD_DIR.resolve() not in path.parents or not path.exists():
-        raise HTTPException(404, "File not found")
-    return FileResponse(path)
+    return serve_file(row[0])
 
 
 # ---------------------------------------------------------------- notifications

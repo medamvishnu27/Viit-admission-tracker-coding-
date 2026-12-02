@@ -3,12 +3,10 @@ import hashlib
 import io
 import json
 import logging
-import uuid
-from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -16,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.auth import Staff, get_current_staff
 from app.db.session import get_db
 from app.ratelimit import limiter
+from app.storage import FileMissing, StorageError, read_file, save_file
 from app.verification.extract import ExtractionFailed, extract_fields
 from app.verification.templates import doc_request_message
 from app.verification.rules import (
@@ -31,7 +30,6 @@ from app.verification.rules import (
 log = logging.getLogger("viit.verification")
 router = APIRouter(tags=["verification"])
 
-UPLOAD_DIR = Path("uploads")
 MAX_BYTES = 5 * 1024 * 1024       # photos and scans
 MAX_PDF_BYTES = 10 * 1024 * 1024  # multi-page PDFs
 MAX_PDF_PAGES = 10
@@ -47,6 +45,18 @@ def detect_mime(data: bytes) -> str | None:
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
         return "image/png"
     return None
+
+
+def serve_file(stored: str) -> Response:
+    """Send a stored document (local or Supabase) after the caller checked permissions."""
+    try:
+        data, mime = read_file(stored)
+    except FileMissing:
+        raise HTTPException(404, "The file is not stored on this server (it was probably uploaded on another machine, or the server has no permanent disk). Please upload it again.")
+    except StorageError as e:
+        log.error("could not read stored file: %s", e)
+        raise HTTPException(503, "Could not load the file right now. Please try again in a minute.")
+    return Response(content=data, media_type=mime, headers={"Cache-Control": "private, no-store"})
 
 
 class PdfRejected(ValueError):
@@ -186,9 +196,11 @@ def store_and_check(
         {"a": applicant_id, "h": digest},
     ).scalar()
 
-    UPLOAD_DIR.mkdir(exist_ok=True)
-    path = UPLOAD_DIR / f"{uuid.uuid4().hex}{_EXT[mime]}"  # never use the client's filename
-    path.write_bytes(data)
+    try:
+        stored = save_file(data, _EXT[mime])  # local folder or private Supabase bucket; random name
+    except StorageError as e:
+        log.error("could not store upload: %s", e)
+        raise HTTPException(503, "Could not save the file right now. Please try again in a minute.")
 
     try:
         extracted = extract_fields(data, mime)
@@ -217,7 +229,7 @@ def store_and_check(
             "sha256, page_count) VALUES (:a, :t, :p, CAST(:x AS jsonb), :s, :u, :h, :pc) RETURNING id"
         ),
         {
-            "a": applicant_id, "t": doc_type, "p": str(path),
+            "a": applicant_id, "t": doc_type, "p": stored,
             "x": json.dumps(extracted) if extracted else None, "s": status, "u": uploaded_by,
             "h": digest, "pc": pages,
         },
@@ -415,7 +427,4 @@ def download_document(
     ).first()
     if not row:
         raise HTTPException(404, "Document not found")
-    path = Path(row[0]).resolve()
-    if UPLOAD_DIR.resolve() not in path.parents or not path.exists():
-        raise HTTPException(404, "File not found")
-    return FileResponse(path)
+    return serve_file(row[0])

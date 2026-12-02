@@ -40,6 +40,12 @@ class Settings(BaseSettings):
     whatsapp_default_country_code: str = "91"
     whatsapp_timeout_seconds: int = 15
 
+    # Uploaded certificate files: local (uploads/ folder) or supabase (private Storage bucket)
+    storage_backend: str = "local"
+    supabase_url: str = ""          # https://<project-ref>.supabase.co (worked out from DATABASE_URL if empty)
+    supabase_service_key: str = ""  # service_role / secret key: SERVER ONLY, never in the browser
+    supabase_bucket: str = "documents"
+
     retrieval_min_score: float = 0.55
     # Answers with confidence below min_score + this margin count as "low confidence" in the quality view
     quality_margin: float = 0.10

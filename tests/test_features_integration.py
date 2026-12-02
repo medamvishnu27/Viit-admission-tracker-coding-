@@ -344,3 +344,54 @@ def test_staff_faq_entries(client, mocks, tokens):
     assert client.delete(f"/admin/kb/entries/{entries[0]['id']}", headers=a).status_code == 200
     assert not any(k["source"] == "staff_faq_entries.md" for k in client.get("/admin/kb", headers=a).json())
     assert client.delete(f"/admin/kb/entries/{entries[0]['id']}", headers=a).status_code == 404
+
+
+# ------------------------------------------------------------------ Supabase Storage backend
+
+def test_documents_stored_in_supabase_bucket(client, mocks, tokens, monkeypatch):
+    import app.storage as st
+    from app.config import get_settings
+
+    bucket: dict[str, bytes] = {}
+
+    class R:
+        def __init__(self, status, content=b""):
+            self.status_code, self.content, self.text = status, content, ""
+
+    def post(url, data=None, timeout=None, headers=None, json=None):
+        bucket[url.rsplit("/", 1)[1]] = data
+        return R(200)
+
+    def get(url, headers=None, timeout=None):
+        name = url.rsplit("/", 1)[1]
+        return R(200, bucket[name]) if name in bucket else R(404)
+
+    monkeypatch.setattr(st.requests, "post", post)
+    monkeypatch.setattr(st.requests, "get", get)
+    monkeypatch.setenv("STORAGE_BACKEND", "supabase")
+    monkeypatch.setenv("SUPABASE_URL", "https://proj.supabase.co")
+    monkeypatch.setenv("SUPABASE_SERVICE_KEY", "sb_secret_test")
+    get_settings.cache_clear()
+    try:
+        stu = _student(client, "bucket@t.test", "Bucket Student")
+        client.post("/me/application", json={"full_name": "Bucket Student"}, headers=stu)
+        mocks["extracted"] = {"document_type": "tc", "student_name": "Bucket Student", "subject_marks": []}
+        data = png()
+        r = client.post("/me/application/documents", data={"doc_type": "tc"}, files={"file": ("t.png", data, "image/png")}, headers=stu)
+        assert r.status_code == 201 and len(bucket) == 1
+        doc_id = r.json()["document_id"]
+        # owner and staff get the file back from the bucket; nobody else
+        got = client.get(f"/me/application/documents/{doc_id}/file", headers=stu)
+        assert got.status_code == 200 and got.content == data and got.headers["content-type"] == "image/png"
+        assert client.get(f"/documents/{doc_id}/file", headers=tokens["couns"]).content == data
+        assert client.get(f"/me/application/documents/{doc_id}/file", headers=_student(client, "bucket2@t.test", "Other")).status_code == 404
+        assert client.get(f"/documents/{doc_id}/file").status_code == 401
+        # file deleted from the bucket -> clear 404; bucket down -> 503 on upload
+        bucket.clear()
+        assert "upload it again" in client.get(f"/documents/{doc_id}/file", headers=tokens["couns"]).json()["detail"]
+        monkeypatch.setattr(st.requests, "post", lambda *a, **k: R(500))
+        r = client.post("/me/application/documents", data={"doc_type": "id_proof"}, files={"file": ("i.png", png(), "image/png")}, headers=stu)
+        assert r.status_code == 503
+    finally:
+        mocks["extracted"] = None
+        get_settings.cache_clear()

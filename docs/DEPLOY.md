@@ -104,7 +104,7 @@ docker compose --env-file .env -f deploy/docker-compose.prod.yml up -d --build
 
 1. **Push the code to a private GitHub repo.** Check that `.env` and `uploads/` are not in it (`git status` must not list them).
 2. Render dashboard -> **New** -> **Blueprint** -> pick the repo. Render reads `render.yaml` and creates:
-   - **viit-admissions**: the website (Docker, Singapore region, Starter plan, a 5 GB disk at `/app/uploads`, health check `/health`).
+   - **viit-admissions**: the website (Docker, Oregon region, Starter plan, health check `/health`). Certificate files are kept in a private Supabase Storage bucket, so no Render disk is needed.
    - **viit-reminders**: a cron job that drafts reminders every day at 08:00 IST (drafts only; staff approve).
 3. Render asks for the values marked `sync: false`. Copy them from your `.env`: `DATABASE_URL`, `GOOGLE_API_KEY`,
    `GEMINI_CHAT_MODEL`, `GEMINI_FALLBACK_MODELS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ORIGINS`
@@ -122,8 +122,12 @@ docker compose --env-file .env -f deploy/docker-compose.prod.yml up -d --build
 9. **Updates**: push to the repo's main branch; Render rebuilds and redeploys (`autoDeploy`). Run new migrations in Supabase first.
 
 Render notes:
-- The **free plan cannot be used**: it has no disk (uploaded certificates would be deleted on every deploy) and it sleeps after 15 minutes idle.
-- Keep **one instance**: uploads are on that instance's disk, and rate limits are kept in memory.
+- **Region: use Oregon (or Frankfurt), not Singapore.** From Render's Singapore servers Gemini answers
+  `400 FAILED_PRECONDITION: User location is not supported for the API use`, so every chat question is handed off
+  (reason `assistant_error`). A service's region cannot be changed later: create a new service in another region.
+- Use `STORAGE_BACKEND=supabase` (set by `render.yaml`) so certificates survive deploys. Run `python -m scripts.setup_storage` once to create the private bucket.
+- The free plan sleeps after 15 minutes idle (the first visitor then waits about a minute); Starter stays on.
+- Keep **one instance**: rate limits are kept in memory.
 - Backups: Render snapshots disks daily; also keep Supabase backups (Pro plan, or a regular `pg_dump`).
 - Do not set `FORWARDED_ALLOW_IPS` on Render: Render keeps whatever `X-Forwarded-For` a visitor sends, so it can be faked.
   `CLIENT_IP_HEADER=True-Client-IP` (set by `render.yaml`) is used instead.
