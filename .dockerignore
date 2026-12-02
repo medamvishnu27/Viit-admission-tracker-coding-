@@ -1,0 +1,24 @@
+# Never bake secrets, student documents or local tooling into the image.
+# Secrets come from env vars at run time; uploads live on a mounted volume.
+.env
+.env.*
+!.env.example
+uploads/
+data/real/
+.venv/
+venv/
+.git/
+.gitignore
+.pytest_cache/
+__pycache__/
+**/__pycache__/
+*.pyc
+pgdata/
+tests/
+docs/
+dashboard/
+.claude/
+.vscode/
+.idea/
+*.log
+deploy/

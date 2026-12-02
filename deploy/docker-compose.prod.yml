@@ -1,0 +1,38 @@
+# Production: the app + Caddy (automatic HTTPS). The database is Supabase (DATABASE_URL in .env).
+# Run from the project folder:
+#   docker compose --env-file .env -f deploy/docker-compose.prod.yml up -d --build
+# (--env-file makes DOMAIN from .env available to this file.)
+services:
+  api:
+    build: ..
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      # Only Caddy can reach this container (no published port), so trusting its X-Forwarded-For is safe.
+      FORWARDED_ALLOW_IPS: "*"
+    volumes:
+      - uploads:/app/uploads          # student documents: keep this volume and back it up
+    expose:
+      - "8000"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  caddy:
+    image: caddy:2.8
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env, e.g. admissions.viit.ac.in}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data              # HTTPS certificates
+      - caddy_config:/config
+
+volumes:
+  uploads:
+  caddy_data:
+  caddy_config:

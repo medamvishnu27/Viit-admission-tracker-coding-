@@ -1,0 +1,25 @@
+{
+  "_note": "Telugu (script and romanised) test questions for the SAMPLE FAQ. expected_section is the FAQ heading that should answer it; HANDOFF means the bot must pass it to a counsellor. Run: python -m scripts.eval_telugu",
+  "questions": [
+    {"question": "మీ కాలేజీలో ఏ కోర్సులు ఉన్నాయి?", "expected_section": "Courses offered", "english": "What courses do you offer?"},
+    {"question": "AI&ML కోర్సు ఉందా?", "expected_section": "Courses offered", "english": "Is there an AI&ML course?"},
+    {"question": "CSE ఫీజు ఎంత?", "expected_section": "Fees (sample values)", "english": "What is the CSE fee?"},
+    {"question": "ECE కి సంవత్సరానికి ఫీజు ఎంత?", "expected_section": "Fees (sample values)", "english": "What is the yearly fee for ECE?"},
+    {"question": "హాస్టల్ ఫీజు ఎంత? భోజనం కలిపి ఉంటుందా?", "expected_section": "Fees (sample values)", "english": "What is the hostel fee, is food included?"},
+    {"question": "ఫీజు ఎన్ని వాయిదాల్లో కట్టాలి?", "expected_section": "Fees (sample values)", "english": "In how many instalments is the fee paid?"},
+    {"question": "అడ్మిషన్‌కు ఏ సర్టిఫికెట్లు కావాలి?", "expected_section": "Documents required for admission", "english": "Which certificates are needed for admission?"},
+    {"question": "ఎన్ని పాస్‌పోర్ట్ సైజు ఫోటోలు తేవాలి?", "expected_section": "Documents required for admission", "english": "How many passport photos to bring?"},
+    {"question": "అర్హత ఏమిటి? ఇంటర్‌లో ఎంత శాతం కావాలి?", "expected_section": "Eligibility", "english": "What is the eligibility, what percentage in Inter?"},
+    {"question": "బైపీసీ విద్యార్థులు బీటెక్‌లో చేరవచ్చా?", "expected_section": "Eligibility", "english": "Can BiPC students join B.Tech?"},
+    {"question": "కౌన్సెలింగ్ రిజిస్ట్రేషన్ ఎప్పుడు మొదలవుతుంది?", "expected_section": "Important dates (sample)", "english": "When does counselling registration start?"},
+    {"question": "క్లాసులు ఎప్పుడు మొదలవుతాయి?", "expected_section": "Important dates (sample)", "english": "When do classes begin?"},
+    {"question": "అడ్మిషన్ ఆఫీస్ టైమింగ్స్ ఏమిటి?", "expected_section": "Contact", "english": "What are the admissions office hours?"},
+    {"question": "కాలేజీ ఎక్కడ ఉంది?", "expected_section": "About the institute", "english": "Where is the college?"},
+    {"question": "CSE fees entha andi?", "expected_section": "Fees (sample values)", "english": "How much is the CSE fee?"},
+    {"question": "admission ki documents enti kavali?", "expected_section": "Documents required for admission", "english": "What documents are needed for admission?"},
+    {"question": "hostel fees entha, food untunda?", "expected_section": "Fees (sample values)", "english": "How much is the hostel fee, is food included?"},
+    {"question": "నా ర్యాంక్ 5000, నాకు స్కాలర్‌షిప్ వస్తుందా?", "expected_section": "HANDOFF", "english": "My rank is 5000, will I get a scholarship?"},
+    {"question": "మెరైన్ ఇంజనీరింగ్ కోర్సు ఉందా?", "expected_section": "HANDOFF", "english": "Is there a marine engineering course?"},
+    {"question": "నేను కౌన్సెలర్‌తో మాట్లాడాలి", "expected_section": "HANDOFF", "english": "I want to talk to a counsellor"}
+  ]
+}

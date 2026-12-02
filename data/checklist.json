@@ -1,0 +1,14 @@
+{
+  "_note": "SAMPLE checklist. Replace with VIIT's real document list and minimum marks.",
+  "required_documents": ["ssc_marks", "inter_marks", "rank_card", "tc", "id_proof"],
+  "optional_documents": ["caste_certificate"],
+  "min_percentage": { "inter_marks": 45 },
+  "labels": {
+    "ssc_marks": "SSC (10th) marks memo",
+    "inter_marks": "Intermediate (12th) marks memo",
+    "rank_card": "Entrance exam rank card",
+    "tc": "Transfer certificate",
+    "id_proof": "ID proof (Aadhaar)",
+    "caste_certificate": "Caste certificate"
+  }
+}

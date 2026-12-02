@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admissions Assistant</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f3f4f6; }
+  #box { max-width: 560px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; background: #fff; }
+  header { padding: 14px 16px; background: #1e3a8a; color: #fff; font-weight: 600; }
+  #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .m { max-width: 85%; padding: 10px 12px; border-radius: 12px; line-height: 1.4; white-space: pre-wrap; }
+  .u { align-self: flex-end; background: #dbeafe; }
+  .b { align-self: flex-start; background: #f3f4f6; }
+  .h { align-self: flex-start; background: #fef3c7; }
+  form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #e5e7eb; }
+  input { flex: 1; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 16px; }
+  button { padding: 10px 16px; border: 0; border-radius: 8px; background: #1e3a8a; color: #fff; font-size: 16px; }
+  button:disabled { opacity: .5; }
+  small { color: #6b7280; padding: 0 16px 8px; }
+</style>
+</head>
+<body>
+<div id="box">
+  <header>Admissions Assistant</header>
+  <div id="log"></div>
+  <small>Answers come from the institute's FAQ. Staff decide all admissions.</small>
+  <form id="f">
+    <input id="q" placeholder="Ask about courses, fees, dates..." maxlength="1000" autocomplete="off" required>
+    <button id="s">Send</button>
+  </form>
+</div>
+<script>
+  let sid = null;
+  try { sid = sessionStorage.getItem("sid"); } catch (e) {}
+  if (!sid) {
+    sid = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
+    try { sessionStorage.setItem("sid", sid); } catch (e) {}
+  }
+  const log = document.getElementById("log"), q = document.getElementById("q"), s = document.getElementById("s");
+  function add(text, cls) {
+    const d = document.createElement("div");
+    d.className = "m " + cls;
+    d.textContent = text;
+    log.appendChild(d);
+    log.scrollTop = log.scrollHeight;
+  }
+  add("Hello! Ask me about courses, fees, eligibility, documents and dates.", "b");
+  document.getElementById("f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const message = q.value.trim();
+    if (!message) return;
+    add(message, "u");
+    q.value = "";
+    s.disabled = true;
+    try {
+      const r = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sid, message, source: "website" }),
+      });
+      if (r.status === 429) { add("Too many messages. Please wait a minute.", "b"); }
+      else if (!r.ok) { add("Sorry, something went wrong. Please try again.", "b"); }
+      else {
+        const d = await r.json();
+        add(d.answer, d.handed_off ? "h" : "b");
+      }
+    } catch (err) {
+      add("Network error. Please try again.", "b");
+    }
+    s.disabled = false;
+    q.focus();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+# Render Blueprint: Render -> New -> Blueprint -> pick this repo.
+# Values marked "sync: false" are asked for once in the Render dashboard (copy them from your .env).
+# The database stays on Supabase; nothing here creates a database.
+services:
+  - type: web
+    name: viit-admissions
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter            # a paid plan is required for the disk below
+    region: singapore        # Render's closest region to India
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:                    # uploaded certificates live here; without a disk they vanish on every deploy
+      name: uploads
+      mountPath: /app/uploads
+      sizeGB: 5
+    envVars:
+      - key: DATABASE_URL          # Supabase session pooler URL with ?sslmode=require
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: GEMINI_CHAT_MODEL
+        sync: false
+      - key: GEMINI_FALLBACK_MODELS
+        sync: false
+      - key: JWT_SECRET            # a fresh random secret, never the one from your PC
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CORS_ORIGINS          # e.g. https://viit-admissions.onrender.com,https://admissions.<your-domain>
+        sync: false
+      - key: CLIENT_IP_HEADER      # real visitor IP for rate limits (set by Cloudflare in front of Render)
+        value: True-Client-IP
+      - key: EMAIL_MODE            # console until SMTP is set up, then smtp
+        value: console
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: WHATSAPP_MODE         # off until Meta approves the template, then cloud
+        value: "off"
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: LANGSMITH_TRACING
+        value: "false"
+      - key: PYTHONUNBUFFERED
+        value: "1"
+
+  # Drafts reminder messages every morning (08:00 IST). They still wait for staff approval.
+  - type: cron
+    name: viit-reminders
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    region: singapore
+    schedule: "30 2 * * *"         # 02:30 UTC = 08:00 IST
+    dockerCommand: python -m scripts.draft_reminders
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: WHATSAPP_MODE
+        value: "off"
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
